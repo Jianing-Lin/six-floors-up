@@ -1,0 +1,48 @@
+html, body{
+  margin:0;
+  padding:0;
+  height:100%;
+  font-family: Helvetica, Arial, sans-serif;
+  background:black;
+  color:white;
+  scroll-snap-type:y mandatory;
+  overflow-y:scroll;
+}
+
+.floor{
+  position:relative;
+  height:100vh;
+  scroll-snap-align:start;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.bg{
+  position:absolute;
+  inset:0;
+  background-size:cover;
+  background-position:center;
+  filter: grayscale(1) contrast(1.1);
+}
+
+.floor::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(to bottom, rgba(0,0,0,0.6), rgba(0,0,0,0.5));
+}
+
+.content{
+  position:relative;
+  z-index:2;
+  text-align:center;
+  max-width:900px;
+  padding:20px;
+}
+
+h1{
+  font-weight:300;
+  font-size:32px;
+  line-height:1.4;
+}

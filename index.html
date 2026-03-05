@@ -1,0 +1,1170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Six Floors Up</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { background: #000; color: #fff; font-family: -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif; }
+
+    .floor {
+      position: relative;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: grayscale(100%);
+      transform: scale(1.02);
+      z-index: 0;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1;
+    }
+
+    .content {
+      position: relative;
+      z-index: 2;
+      width: min(920px, 88vw);
+      padding: 28px 22px;
+      text-align: center;
+    }
+
+    .one-line {
+      font-size: clamp(18px, 2.2vw, 28px);
+      letter-spacing: 0.08em;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .hint {
+      opacity: 0.75;
+      margin-top: 14px;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    .stat {
+      margin-top: 18px;
+      font-size: 16px;
+      opacity: 0.9;
+    }
+
+    .stairs {
+      margin-top: 16px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .step {
+      width: 22px;
+      height: 14px;
+      border: 1px solid rgba(255,255,255,0.35);
+      opacity: 0.9;
+    }
+
+    html { scroll-snap-type: y mandatory; }
+    .floor { scroll-snap-align: start; }
+
+    @keyframes stepThud {
+      0%   { transform: translateY(0); }
+      30%  { transform: translateY(2px); }
+      60%  { transform: translateY(-1px); }
+      100% { transform: translateY(0); }
+    }
+    .floor.thud .content { animation: stepThud 260ms ease-out; }
+
+    .floor .content { opacity: 0.9; transition: opacity 250ms ease; }
+    .floor.active .content { opacity: 1; }
+    /* ===== 2F 楼梯柱形图样式 ===== */
+
+#stairChart{
+  width: 100%;
+  height: 260px;
+  margin: 28px auto 0;
+  display: flex;
+  justify-content: center;   /* 水平居中 */
+  align-items: center;       /* 垂直居中 */
+}
+
+#stairChart svg{
+  width: min(980px, 90vw);   /* SVG 自己在容器中居中 */
+  height: 100%;
+  display: block;
+}
+
+.chart-label{
+  font-size: 12px;
+  fill: rgba(255,255,255,0.7);
+}
+
+.chart-value{
+  font-size: 12px;
+  fill: rgba(255,255,255,0.95);
+}
+/* ===== 3F 老旧小区分布图 ===== */
+#oldChart{
+  width: 100%;
+  height: 260px;
+  margin: 18px auto 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  /* “带过”的感觉：默认模糊 */
+  filter: blur(3px);
+  opacity: 0.85;
+  transition: filter 300ms ease, opacity 300ms ease;
+}
+
+#f3:hover #oldChart{
+  filter: blur(0px);
+  opacity: 1;
+}
+
+#oldChart svg{
+  width: min(980px, 90vw);
+  height: 100%;
+  display: block;
+}
+
+.old-tip{
+  position: fixed;
+  z-index: 9999;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.75);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  transform: translate(-50%, -120%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  white-space: nowrap;
+}
+.old-tip.show{ opacity: 1; }
+/* ===== 4F Elevator Animation ===== */
+
+.elev-wrap{
+  margin: 26px auto 0;
+  width: min(980px, 90vw);
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 26px;
+  align-items: center;
+}
+
+.shaft{
+  position: relative;
+  width: 220px;
+  height: 260px;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(0,0,0,0.18);
+  overflow: hidden;
+}
+
+.shaft-floor{
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: rgba(255,255,255,0.18);
+}
+
+.shaft-floor.floor-1{ bottom: 20%; }
+.shaft-floor.floor-2{ bottom: 40%; }
+.shaft-floor.floor-3{ bottom: 60%; }
+.shaft-floor.floor-4{ bottom: 80%; }
+
+.car{
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  height: 52px;
+  bottom: 0%;
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.10);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.35) inset;
+  transition: transform 1400ms cubic-bezier(.2,.9,.2,1);
+}
+
+.elev-stats{
+  text-align: left;
+}
+
+.tag{
+  display: inline-block;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(0,0,0,0.22);
+  letter-spacing: 0.03em;
+  cursor: default;
+}
+
+.tag .num{
+  font-size: 18px;
+  opacity: 0.95;
+}
+
+/* tooltip */
+.tip4f{
+  position: fixed;
+  z-index: 9999;
+  padding: 8px 10px;
+  background: rgba(0,0,0,0.78);
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 10px;
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  transform: translate(-50%, -125%);
+  opacity: 0;
+  transition: opacity 120ms ease;
+  white-space: nowrap;
+}
+.tip4f.show{ opacity: 1; }
+/* ===== 5F Research-style interaction ===== */
+
+.research-box{
+  margin: 26px auto 0;
+  width: min(980px, 90vw);
+  padding: 18px 16px;
+  border: 1px solid rgba(255,255,255,0.22);
+  background: rgba(0,0,0,0.22);
+  text-align: left;
+}
+
+.search-title{
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+  margin-bottom: 12px;
+}
+
+.checks{
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.check{
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  user-select: none;
+}
+
+.check input{
+  width: 18px;
+  height: 18px;
+  accent-color: white;
+}
+
+.result{
+  margin-top: 6px;
+  font-size: clamp(20px, 2.2vw, 28px);
+  letter-spacing: 0.05em;
+}
+
+.result-sub{
+  margin-top: 10px;
+  font-size: 13px;
+  opacity: 0.75;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+.zero{
+  opacity: 0.95;
+}
+
+.zero .result{
+  letter-spacing: 0.18em;
+}
+/* ===== 6F Final Hold-to-Reveal ===== */
+
+.final-hold{
+  margin: 28px auto 0;
+  width: min(980px, 90vw);
+  text-align: center;
+}
+
+.hold-hint{
+  font-size: 13px;
+  opacity: 0.75;
+  letter-spacing: 0.06em;
+}
+
+.final-reveal{
+  margin: 18px auto 0;
+  max-width: 760px;
+  padding: 16px 14px;
+  border: 1px solid rgba(255,255,255,0.20);
+  background: rgba(0,0,0,0.22);
+
+  opacity: 0;
+  transform: translateY(6px);
+  filter: blur(3px);
+  transition: opacity 180ms ease, transform 180ms ease, filter 180ms ease;
+}
+
+.final-reveal.show{
+  opacity: 1;
+  transform: translateY(0px);
+  filter: blur(0px);
+}
+
+.reveal-title{
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  margin-bottom: 8px;
+  opacity: 0.95;
+}
+
+.reveal-body{
+  font-size: 13px;
+  line-height: 1.7;
+  opacity: 0.78;
+}
+  </style>
+</head>
+
+<body>
+
+
+<!-- 6F (top) -->
+<section class="floor" id="f6">
+  <img class="bg" src="data/images/f6.jpg" alt="6F 背景" />
+  <div class="overlay"></div>
+
+  <div class="content">
+    <p class="one-line">When data is missing, reality becomes easier to ignore.</p>
+
+    <div class="final-hold">
+      <div class="hold-hint">Hold <b>SPACE</b> to look closer</div>
+
+      <div class="final-reveal" id="finalReveal" aria-hidden="true">
+        <div class="reveal-title">A missing number is still a lived experience.</div>
+        <div class="reveal-body">
+          If the datasets can’t connect, the problem stays invisible.<br/>
+          Visibility is the first step toward care.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5F -->
+<section class="floor" id="f5">
+  <img class="bg" src="data/images/f5.jpg" alt="5F 背景" />
+  <div class="overlay"></div>
+
+  <div class="content">
+    <p class="one-line">
+      The most important number isn’t in any table.
+    </p>
+
+    <div class="research-box" aria-label="search and connect datasets">
+      <div class="search-title">Try to connect the datasets:</div>
+
+      <div class="checks">
+        <label class="check">
+          <input type="checkbox" id="ckAging">
+          <span>Aging population (Beijing)</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" id="ckOld">
+          <span>Aging communities / old neighborhoods</span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" id="ckElev">
+          <span>Elevator retrofit progress</span>
+        </label>
+      </div>
+
+      <div class="result" id="f5Result">Select one dataset.</div>
+      <div class="result-sub" id="f5Sub"></div>
+    </div>
+
+    <div class="hint" style="margin-top:16px;">
+      Tip: check all three.
+    </div>
+  </div>
+</section>
+
+  <!-- 4F -->
+<section class="floor" id="f4">
+  <img class="bg" src="data/images/f4.jpg" alt="4F 背景" />
+  <div class="overlay"></div>
+
+  <div class="content">
+    <p class="one-line">Elevators are being added — but not everywhere.</p>
+
+    <div class="elev-wrap">
+      <div class="shaft" aria-label="elevator shaft">
+        <div class="car" id="elevCar" aria-label="elevator car"></div>
+        <div class="shaft-floor floor-1"></div>
+        <div class="shaft-floor floor-2"></div>
+        <div class="shaft-floor floor-3"></div>
+        <div class="shaft-floor floor-4"></div>
+      </div>
+
+      <div class="elev-stats">
+        <div class="tag" data-tip="New elevator retrofit projects started in 2023 (Beijing).">
+          Started (2023): <span class="num">1,099</span>
+        </div>
+        <div class="tag" data-tip="New elevator retrofit projects completed in 2023 (Beijing).">
+          Completed (2023): <span class="num">822</span>
+        </div>
+
+        <div class="hint" style="text-align:left;margin-top:10px;">
+          Source: Beijing municipal release (2023 annual progress)
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <!-- 3F -->
+  <section class="floor" id="f3">
+    <img class="bg" src="data/images/f3.jpg" alt="3F 背景" />
+    <div class="overlay"></div>
+    <div class="content">
+     <p class="one-line">There are many aging communities — but “no elevator” is often reduced to a footnote.</p>
+      <div class="stairs" id="stairsOld" aria-label="old community stairs"></div>
+      <div id="oldChart" aria-label="Old community projects chart"></div>
+    </div>
+  </section>
+
+<!-- 2F -->
+<section class="floor" id="f2">
+  <img class="bg" src="data/images/f2.jpg" alt="2F 背景" />
+  <div class="overlay"></div>
+
+  <div class="content">
+    <p class="one-line">
+      Beijing is aging — but the stairs haven’t changed.
+    </p>
+
+    <!-- 楼梯柱形图容器 -->
+    <div id="stairChart"></div>
+
+    <div class="hint">
+      2015–2024 · Residents aged 60+ (% of permanent population)
+    </div>
+  </div>
+</section>
+
+<!-- 1F -->
+<section class="floor" id="f1">
+  <img class="bg torch-bg" src="data/images/f1.jpg" alt="1F 背景" />
+  <div class="overlay"></div>
+
+  <div class="content">
+    <p class="one-line" id="f1Text">
+      Walk into a building without an elevator.
+    </p>
+    <div class="hint">Press SPACE</div>
+  </div>
+
+  <!-- 手电筒遮罩 -->
+  <div class="torch"></div>
+</section>
+
+<style>
+/* ===== 手电筒效果 ===== */
+.torch-bg {
+  filter: blur(4px) grayscale(100%);
+  transition: filter 0.4s ease;
+}
+
+.torch {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 150px at 50% 50%,
+      rgba(0,0,0,0) 0%,
+      rgba(0,0,0,0.0) 40%,
+      rgba(0,0,0,0.75) 70%);
+  mix-blend-mode: normal;
+}
+
+.floor.active .torch-bg {
+  filter: blur(4px) grayscale(100%);
+}
+</style>
+
+<script>
+/* ===== 第一层专用交互 ===== */
+
+(function(){
+  const text = document.getElementById("f1Text");
+  const torch = document.querySelector("#f1 .torch");
+  const bg = document.querySelector("#f1 .torch-bg");
+
+  let changed = false;
+
+  // 空格切换文案
+  window.addEventListener("keydown", function(e){
+    if(e.code === "Space" && !changed){
+      text.textContent =
+        "How many elderly people in Beijing actually live in buildings without elevators?";
+      changed = true;
+    }
+  });
+
+  // 手电筒跟随鼠标
+  document.addEventListener("mousemove", function(e){
+    const x = e.clientX;
+    const y = e.clientY;
+    torch.style.background =
+      `radial-gradient(circle 160px at ${x}px ${y}px,
+        rgba(0,0,0,0) 0%,
+        rgba(0,0,0,0.0) 40%,
+        rgba(0,0,0,0.85) 75%)`;
+  });
+})();
+</script>
+
+  <!-- 你原来的数据脚本继续保留 -->
+   <script>
+/* ==============================
+   6F Hold SPACE to reveal
+   ============================== */
+
+(function(){
+  function show(on){
+    const box = document.getElementById("finalReveal");
+    const f6 = document.getElementById("f6");
+    if(!box || !f6) return;
+
+    // 只在 6F 这层 active 时生效
+    const isActive = f6.classList.contains("active");
+    if(!isActive) return;
+
+    if(on){
+      box.classList.add("show");
+      box.setAttribute("aria-hidden","false");
+    }else{
+      box.classList.remove("show");
+      box.setAttribute("aria-hidden","true");
+    }
+  }
+
+  window.addEventListener("keydown", (e)=>{
+    if(e.code === "Space"){
+      show(true);
+    }
+  });
+
+  window.addEventListener("keyup", (e)=>{
+    if(e.code === "Space"){
+      show(false);
+    }
+  });
+
+  // 切走楼层时自动隐藏
+  window.addEventListener("load", ()=>{
+    const f6 = document.getElementById("f6");
+    if(!f6) return;
+
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(!e.isIntersecting){
+          show(false);
+        }
+      });
+    }, { threshold: 0.6 });
+
+    io.observe(f6);
+  });
+})();
+</script>
+   <script>
+/* ==============================
+   5F - Dataset connection interaction
+   ============================== */
+
+(function(){
+  // 这里的数字我们先用“你前面楼层已经展示过/会展示的”那种级别，不追求精确到小数
+  // 你想换成更精确的，我后面可以帮你替换成你最终引用的数字。
+  const DATA = {
+    aging:  { title: "Aging population (Beijing)", value: "23.5% / 5.14M (60+)", note: "This dataset exists and is public." },
+    old:    { title: "Aging communities / old neighborhoods", value: "Projects listed by district", note: "The list exists, but it doesn’t label “no elevator” consistently." },
+    elev:   { title: "Elevator retrofit progress", value: "Started: 1,099 · Completed: 822 (2023)", note: "Progress data exists, but it doesn’t tell who is still climbing." }
+  };
+
+  function $(id){ return document.getElementById(id); }
+
+  function update(){
+    const ckA = $("ckAging");
+    const ckO = $("ckOld");
+    const ckE = $("ckElev");
+    const result = $("f5Result");
+    const sub = $("f5Sub");
+    const box = document.querySelector("#f5 .research-box");
+    if(!ckA || !ckO || !ckE || !result || !sub || !box) return;
+
+    const a = ckA.checked;
+    const o = ckO.checked;
+    const e = ckE.checked;
+
+    box.classList.remove("zero");
+
+    // 0 个
+    if(!a && !o && !e){
+      result.textContent = "Select one dataset.";
+      sub.textContent = "";
+      return;
+    }
+
+    // 1 个
+    if(a && !o && !e){
+      result.textContent = DATA.aging.value;
+      sub.textContent = DATA.aging.note;
+      return;
+    }
+    if(!a && o && !e){
+      result.textContent = DATA.old.value;
+      sub.textContent = DATA.old.note;
+      return;
+    }
+    if(!a && !o && e){
+      result.textContent = DATA.elev.value;
+      sub.textContent = DATA.elev.note;
+      return;
+    }
+
+    // 2 个：显示“可以并列，但还不是答案”
+    if(a && o && !e){
+      result.textContent = "Two datasets found.";
+      sub.textContent = "Aging + communities can be compared, but they still don’t produce the count of older residents in walk-ups.";
+      return;
+    }
+    if(a && !o && e){
+      result.textContent = "Two datasets found.";
+      sub.textContent = "Aging + elevator progress can be shown, but it still doesn’t identify who lives in buildings without elevators.";
+      return;
+    }
+    if(!a && o && e){
+      result.textContent = "Two datasets found.";
+      sub.textContent = "Communities + elevator progress exist, but “no elevator” is not consistently recorded across the lists.";
+      return;
+    }
+
+    // 3 个：关键时刻 —— 结果为 0
+    if(a && o && e){
+      box.classList.add("zero");
+      result.textContent = "0";
+      sub.textContent = "No public dataset connects age + specific buildings + elevator status into one count.";
+      return;
+    }
+  }
+
+  // 进入 5F 时，默认清空勾选（每次到这层都像重新查）
+  function resetF5(){
+    const ckA = $("ckAging");
+    const ckO = $("ckOld");
+    const ckE = $("ckElev");
+    if(ckA) ckA.checked = false;
+    if(ckO) ckO.checked = false;
+    if(ckE) ckE.checked = false;
+    update();
+  }
+
+  window.addEventListener("load", ()=>{
+    // 绑定事件
+    ["ckAging","ckOld","ckElev"].forEach(id=>{
+      const el = $(id);
+      if(el) el.addEventListener("change", update);
+    });
+
+    const f5 = $("f5");
+    if(!f5) return;
+
+    let cooldown = false;
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting && !cooldown){
+          cooldown = true;
+          resetF5();
+          setTimeout(()=> cooldown = false, 800);
+        }
+      });
+    }, { threshold: 0.6 });
+
+    io.observe(f5);
+  });
+})();
+</script>
+   <script>
+/* ==============================
+   4F Elevator: replay animation on entry
+   ============================== */
+
+(function(){
+  // tooltip
+  const tip = document.createElement("div");
+  tip.className = "tip4f";
+  document.body.appendChild(tip);
+
+  // hover tips for tags
+  function bindTips(){
+    const tags = document.querySelectorAll("#f4 .tag");
+    tags.forEach(el => {
+      el.addEventListener("mousemove", (e)=>{
+        tip.textContent = el.getAttribute("data-tip") || "";
+        tip.style.left = e.clientX + "px";
+        tip.style.top = e.clientY + "px";
+        tip.classList.add("show");
+      });
+      el.addEventListener("mouseleave", ()=>{
+        tip.classList.remove("show");
+      });
+    });
+  }
+
+  function playElevator(){
+    const car = document.getElementById("elevCar");
+    if(!car) return;
+
+    // reset to bottom instantly
+    car.style.transition = "none";
+    car.style.transform = "translateY(0px)";
+
+    // force reflow
+    car.offsetHeight;
+
+    // animate up
+    car.style.transition = "transform 1400ms cubic-bezier(.2,.9,.2,1)";
+    // move up about 78% of shaft height minus car height
+    car.style.transform = "translateY(-180px)";
+  }
+
+  window.addEventListener("load", ()=>{
+    bindTips();
+
+    const f4 = document.getElementById("f4");
+    if(!f4) return;
+
+    let cooldown = false;
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting && !cooldown){
+          cooldown = true;
+          playElevator();
+          setTimeout(()=> cooldown = false, 900);
+        }
+      });
+    }, { threshold: 0.6 });
+
+    io.observe(f4);
+  });
+})();
+</script>
+  <script src="script.js"></script>
+  <script>
+/* ==============================
+   3F - Old community projects (Beijing, central districts)
+   Source: Xinhua / Beijing housing authority release (央企老旧小区整治项目)
+   ============================== */
+
+(function(){
+  // 城六区项目数量（第三批发布说明里给出的区级数字）
+const oldByDistrict = [
+  { name: "Dongcheng", v: 79 },
+  { name: "Xicheng", v: 163 },
+  { name: "Chaoyang", v: 228 },
+  { name: "Haidian", v: 205 },
+  { name: "Fengtai", v: 161 },
+  { name: "Shijingshan", v: 20 }
+];
+
+  // tooltip
+  const tip = document.createElement("div");
+  tip.className = "old-tip";
+  document.body.appendChild(tip);
+
+  function renderOldChart(){
+    const container = document.getElementById("oldChart");
+    if(!container) return;
+    container.innerHTML = "";
+
+    const W = 980, H = 260;
+    const pad = { t: 18, b: 40, l: 40, r: 20 };
+    const innerW = W - pad.l - pad.r;
+    const innerH = H - pad.t - pad.b;
+    const maxV = Math.max(...oldByDistrict.map(d=>d.v));
+    const n = oldByDistrict.length;
+    const gap = 14;
+    const barW = (innerW - gap*(n-1)) / n;
+    const baseY = pad.t + innerH;
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    // baseline
+    const baseLine = document.createElementNS("http://www.w3.org/2000/svg","line");
+    baseLine.setAttribute("x1", pad.l);
+    baseLine.setAttribute("x2", W - pad.r);
+    baseLine.setAttribute("y1", baseY);
+    baseLine.setAttribute("y2", baseY);
+    baseLine.setAttribute("stroke", "rgba(255,255,255,0.28)");
+    svg.appendChild(baseLine);
+
+    const bars = [];
+    const tops = [];
+
+    oldByDistrict.forEach((d, i)=>{
+      const x = pad.l + i*(barW + gap);
+      const h = (d.v / maxV) * innerH;
+      const y = baseY - h;
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+      rect.setAttribute("x", x);
+      rect.setAttribute("y", baseY);
+      rect.setAttribute("width", barW);
+      rect.setAttribute("height", 0);
+      rect.setAttribute("fill", "rgba(255,255,255,0.14)");
+      rect.setAttribute("stroke", "rgba(255,255,255,0.38)");
+      rect.setAttribute("stroke-width", "1");
+      rect.style.transition = "all 650ms ease";
+      rect.style.cursor = "default";
+      svg.appendChild(rect);
+
+      // x label（用中文更直观）
+      const label = document.createElementNS("http://www.w3.org/2000/svg","text");
+      label.textContent = d.name;
+      label.setAttribute("x", x + barW/2);
+      label.setAttribute("y", H - 12);
+      label.setAttribute("text-anchor", "middle");
+      label.setAttribute("fill", "rgba(255,255,255,0.75)");
+      label.setAttribute("font-size", "12");
+      svg.appendChild(label);
+
+      // value（hover 时靠 tooltip，不直接写满）
+      bars.push({ rect, y, h, d, xMid: x + barW/2 });
+      tops.push({ xRight: x + barW, yTop: y });
+
+      // hover interactions
+      rect.addEventListener("mousemove", (e)=>{
+        tip.textContent = `${d.name}: ${d.v} projects`;
+        tip.style.left = e.clientX + "px";
+        tip.style.top = e.clientY + "px";
+        tip.classList.add("show");
+      });
+      rect.addEventListener("mouseleave", ()=>{
+        tip.classList.remove("show");
+      });
+    });
+
+    // staircase path (like steps)
+    let dPath = `M ${pad.l} ${tops[0].yTop} `;
+    for(let i=0;i<tops.length;i++){
+      dPath += `L ${tops[i].xRight} ${tops[i].yTop} `;
+      if(i<tops.length-1){
+        dPath += `L ${tops[i].xRight} ${tops[i+1].yTop} `;
+      }
+    }
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d", dPath);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "rgba(255,255,255,0.65)");
+    path.setAttribute("stroke-width", "2");
+    path.style.strokeDasharray = "2000";
+    path.style.strokeDashoffset = "2000";
+    path.style.transition = "stroke-dashoffset 1500ms ease";
+    svg.appendChild(path);
+
+    container.appendChild(svg);
+
+    // animate
+    bars.forEach((b, i)=>{
+      setTimeout(()=>{
+        b.rect.setAttribute("y", b.y);
+        b.rect.setAttribute("height", b.h);
+
+        if(i === bars.length-1){
+          setTimeout(()=>{ path.style.strokeDashoffset = "0"; }, 250);
+        }
+      }, 160*i);
+    });
+  }
+
+  // 每次进入3F都重播（和你2F的需求一致）
+  window.addEventListener("load", ()=>{
+    const f3 = document.getElementById("f3");
+    if(!f3) return;
+
+    let cooldown = false;
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting && !cooldown){
+          cooldown = true;
+          renderOldChart();
+          setTimeout(()=> cooldown = false, 900);
+        }
+      });
+    }, { threshold: 0.6 });
+
+    io.observe(f3);
+  });
+})();
+</script>
+<script>
+/* ==============================
+   2F Stair Bar Chart (2015–2024, Beijing 60+ %)
+   ============================== */
+
+(function(){
+  const agingBJ = [
+    { year: 2015, pct: 15.7 },
+    { year: 2016, pct: 16.0 },
+    { year: 2017, pct: 16.5 },
+    { year: 2018, pct: 16.9 },
+    { year: 2019, pct: 17.2 },
+    { year: 2020, pct: 19.6 },
+    { year: 2021, pct: 20.18 },
+    { year: 2022, pct: 21.3 },
+    { year: 2023, pct: 22.6 },
+    { year: 2024, pct: 23.5 }
+  ];
+
+  function renderStairChart(){
+    const container = document.getElementById("stairChart");
+    if (!container) return;
+
+    container.innerHTML = "";
+
+    const W = 980, H = 260;
+    const pad = { t: 20, b: 40, l: 40, r: 20 };
+    const innerW = W - pad.l - pad.r;
+    const innerH = H - pad.t - pad.b;
+
+    const maxPct = Math.max(...agingBJ.map(d => d.pct));
+    const n = agingBJ.length;
+    const gap = 10;
+    const barW = (innerW - gap * (n - 1)) / n;
+    const baseY = pad.t + innerH;
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+    // baseline
+    const baseLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    baseLine.setAttribute("x1", pad.l);
+    baseLine.setAttribute("x2", W - pad.r);
+    baseLine.setAttribute("y1", baseY);
+    baseLine.setAttribute("y2", baseY);
+    baseLine.setAttribute("stroke", "rgba(255,255,255,0.30)");
+    baseLine.setAttribute("stroke-width", "1");
+    svg.appendChild(baseLine);
+
+    const bars = [];
+    const tops = [];
+
+    agingBJ.forEach((d, i) => {
+      const x = pad.l + i * (barW + gap);
+      const h = (d.pct / maxPct) * innerH;
+      const y = baseY - h;
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", x);
+      rect.setAttribute("y", baseY);        // start at ground
+      rect.setAttribute("width", barW);
+      rect.setAttribute("height", 0);       // start height 0
+      rect.setAttribute("fill", "rgba(255,255,255,0.18)");
+      rect.setAttribute("stroke", "rgba(255,255,255,0.40)");
+      rect.setAttribute("stroke-width", "1");
+      rect.style.transition = "all 700ms ease";
+      svg.appendChild(rect);
+
+      // year label
+      const yearText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      yearText.textContent = d.year;
+      yearText.setAttribute("x", x + barW / 2);
+      yearText.setAttribute("y", H - 12);
+      yearText.setAttribute("text-anchor", "middle");
+      yearText.setAttribute("class", "chart-label");
+      svg.appendChild(yearText);
+
+      // value label
+      const valText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      valText.textContent = d.pct + "%";
+      valText.setAttribute("x", x + barW / 2);
+      valText.setAttribute("y", y - 6);
+      valText.setAttribute("text-anchor", "middle");
+      valText.setAttribute("class", "chart-value");
+      valText.style.opacity = "0";
+      valText.style.transition = "opacity 300ms ease";
+      svg.appendChild(valText);
+
+      bars.push({ rect, y, h });
+      tops.push({ xRight: x + barW, yTop: y, valText });
+    });
+
+    // staircase path
+    let dPath = "";
+    dPath += `M ${pad.l} ${tops[0].yTop} `;
+    for (let i = 0; i < tops.length; i++) {
+      dPath += `L ${tops[i].xRight} ${tops[i].yTop} `;
+      if (i < tops.length - 1) {
+        dPath += `L ${tops[i].xRight} ${tops[i + 1].yTop} `;
+      }
+    }
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", dPath);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "rgba(255,255,255,0.70)");
+    path.setAttribute("stroke-width", "2");
+    path.style.strokeDasharray = "2000";
+    path.style.strokeDashoffset = "2000";
+    path.style.transition = "stroke-dashoffset 1800ms ease";
+    svg.appendChild(path);
+
+    container.appendChild(svg);
+
+    // animate bars left->right
+    bars.forEach((b, i) => {
+      setTimeout(() => {
+        b.rect.setAttribute("y", b.y);
+        b.rect.setAttribute("height", b.h);
+        tops[i].valText.style.opacity = "1";
+
+        if (i === bars.length - 1) {
+          setTimeout(() => { path.style.strokeDashoffset = "0"; }, 320);
+        }
+      }, 180 * i);
+    });
+  }
+
+  // trigger when entering 2F
+  window.addEventListener("load", () => {
+    const f2 = document.getElementById("f2");
+    if (!f2) return;
+
+   let cooldown = false;
+
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting && !cooldown) {
+      cooldown = true;
+      renderStairChart();
+
+      // 防抖：避免在边界来回触发
+      setTimeout(() => { cooldown = false; }, 900);
+    }
+  });
+}, { threshold: 0.6 });
+
+    io.observe(f2);
+  });
+})();
+</script>
+  <!-- 上楼切层控制 -->
+  <script>
+    (function(){
+      const floors = Array.from(document.querySelectorAll(".floor"));
+      // 现在 floors[0] 是 6F，floors[5] 是 1F
+      let idx = floors.length - 1;     // 从最底部 1F 开始
+      let locked = false;
+      const LOCK_MS = 650;
+
+      function setActive(i){
+        floors.forEach((el, k) => el.classList.toggle("active", k === i));
+      }
+      function thud(el){
+        el.classList.add("thud");
+        setTimeout(() => el.classList.remove("thud"), 280);
+      }
+      function goTo(i){
+        if (i < 0 || i >= floors.length) return;
+        idx = i;
+        const target = floors[idx];
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        setActive(idx);
+        thud(target);
+      }
+      function lock(){
+        locked = true;
+        setTimeout(() => locked = false, LOCK_MS);
+      }
+
+      // 上楼：从 1F 去 2F，其实是“往上”移动到更上面的 section → idx 变小
+      function goUp(){   // 1F->2F->...->6F
+        if (idx <= 0) return;
+        lock();
+        goTo(idx - 1);
+      }
+      function goDown(){ // 6F->...->1F
+        if (idx >= floors.length - 1) return;
+        lock();
+        goTo(idx + 1);
+      }
+
+      // 初始定位到最底部（1F）
+      window.addEventListener("load", () => {
+        goTo(floors.length - 1);
+      });
+
+      // 滚轮：向上滚 = 上楼；向下滚 = 下楼
+      window.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        if (locked) return;
+        if (e.deltaY < 0) goUp();   // 向上滚 -> 上楼
+        else goDown();              // 向下滚 -> 下楼
+      }, { passive: false });
+
+      // 键盘：↑ 上楼；↓ 下楼
+      window.addEventListener("keydown", (e) => {
+        if (locked) return;
+        if (e.key === "ArrowUp") goUp();
+        if (e.key === "ArrowDown") goDown();
+      });
+
+      // 松手后吸附到最近楼层（防止停半层）
+      let snapTimer = null;
+      window.addEventListener("scroll", () => {
+        if (snapTimer) clearTimeout(snapTimer);
+        snapTimer = setTimeout(() => {
+          const y = window.scrollY;
+          let best = 0, bestDist = Infinity;
+          floors.forEach((el, i) => {
+            const dist = Math.abs(el.offsetTop - y);
+            if (dist < bestDist) { bestDist = dist; best = i; }
+          });
+          idx = best;
+          setActive(idx);
+          floors[idx].scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 120);
+      });
+    })();
+  </script>
+
+</body>
+</html>
